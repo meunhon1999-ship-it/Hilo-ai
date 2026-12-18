@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<title>HI-LO AI LIVE</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131f32;--line:#26364d;--muted:#9fb0c7;--green:#35d39a;--blue:#68a9ff;--amber:#ffc66d}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101b2d,#080d17);color:#f3f7ff;font-family:system-ui,-apple-system,"Noto Sans Thai",sans-serif}
+main{max-width:720px;margin:auto;padding:20px 15px 40px}.head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:25px;margin:0;letter-spacing:.3px}.sub{color:var(--muted);font-size:13px;margin-top:4px}
+.pill{border:1px solid #315b50;color:var(--green);padding:6px 10px;border-radius:30px;font-size:12px}
+.card{background:rgba(19,31,50,.96);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:15px;box-shadow:0 10px 28px #0002}
+h2{font-size:17px;margin:0 0 12px}.muted{color:var(--muted);font-size:13px;line-height:1.55}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}
+button{border:0;border-radius:12px;padding:12px 14px;font-size:15px;font-weight:700;background:var(--green);color:#062116;cursor:pointer}
+button.secondary{background:#26364d;color:#edf4ff;border:1px solid #3a4d67}button.danger{background:#512c35;color:#ffe9ed}
+button:disabled{opacity:.45;cursor:not-allowed}
+.meter{height:13px;background:#26364d;border-radius:20px;overflow:hidden;margin:9px 0}.meter>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#35d39a,#68a9ff);transition:width .1s}
+canvas{width:100%;height:110px;background:#0b1423;border:1px solid #26364d;border-radius:12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.stat{background:#0c1727;border:1px solid #26364d;border-radius:12px;padding:10px}.stat b{font-size:19px;display:block}.stat span{font-size:11px;color:var(--muted)}
+.odds{display:grid;grid-template-columns:1fr 1fr;gap:10px}.odd{padding:14px;border-radius:14px;background:#0c1727;border:1px solid #26364d}.odd strong{font-size:26px;display:block}.odd small{color:var(--muted)}
+.dice{display:flex;gap:10px;justify-content:center;margin:15px 0}.die{width:62px;height:62px;background:#f4f7fb;color:#152238;border-radius:13px;display:grid;place-items:center;font-size:30px;font-weight:800}
+input{width:100%;background:#0b1423;color:white;border:1px solid #3a4d67;border-radius:10px;padding:11px;font-size:16px}
+label{font-size:13px;color:var(--muted);display:block;margin:8px 0 5px}.history-item{padding:12px 0;border-top:1px solid var(--line);font-size:13px}.history-item b{color:#fff}.tag{font-size:11px;color:var(--amber)}
+.notice{background:#2b2418;border:1px solid #59472a;color:#ffe3ad;padding:12px;border-radius:12px;font-size:12px;line-height:1.55}
+footer{text-align:center;color:#8191a8;font-size:11px;margin-top:20px}
+@media(max-width:380px){h1{font-size:21px}.die{width:54px;height:54px}}
+</style>
+</head>
+<body>
+<main>
+ <div class="head"><div><h1>🎲 HI-LO AI LIVE</h1><div class="sub">ต้นแบบวิเคราะห์เสียงสด · Android Chrome</div></div><div class="pill" id="status">ไมค์ยังไม่เริ่ม</div></div>
+
+ <section class="card">
+  <h2>1. รับเสียงจากไมโครโฟน</h2>
+  <div class="muted">กดเริ่มไมค์ แล้วเขย่าถ้วยตามปกติ กราฟและระดับเสียงจะเปลี่ยนตามเสียงรอบตัว</div>
+  <div class="meter"><i id="level"></i></div>
+  <canvas id="wave" width="640" height="180"></canvas>
+  <div class="stats">
+   <div class="stat"><b id="db">—</b><span>ระดับสัญญาณ (dBFS)</span></div>
+   <div class="stat"><b id="freq">—</b><span>ความถี่เด่น (Hz)</span></div>
+   <div class="stat"><b id="peak">—</b><span>ความถี่สูงสุด (Hz)</span></div>
+  </div>
+  <div class="row" style="margin-top:13px">
+   <button id="start">เริ่มฟังเสียงสด</button>
+   <button id="stop" class="secondary" disabled>หยุดไมค์</button>
+  </div>
+  <p class="muted" id="micmsg">ต้องอนุญาตการใช้ไมโครโฟน และเปิดเว็บผ่าน HTTPS หรือ localhost</p>
+ </section>
+
+ <section class="card">
+  <h2>2. ประเมินสูง / ต่ำ</h2>
+  <div class="notice">ค่าด้านล่างเป็นโอกาสทางคณิตศาสตร์พื้นฐานของลูกเต๋ายุติธรรม 3 ลูก ไม่ได้คำนวณจากเสียง และใช้กติกา สูง 11–17 / ต่ำ 4–10 โดยตอง 1-1-1 และ 6-6-6 แพ้ทั้งสองฝั่ง</div>
+  <div class="odds" style="margin-top:12px">
+   <div class="odd"><small>ต่ำ · ผลรวม 4–10</small><strong>48.61%</strong><small>105 จาก 216 แบบ</small></div>
+   <div class="odd"><small>สูง · ผลรวม 11–17</small><strong>48.61%</strong><small>105 จาก 216 แบบ</small></div>
+  </div>
+  <p class="muted">ตอง 3 หรือ 18 มีโอกาส 2.78% หากกติกาโต๊ะต่างจากนี้ ให้ยึดกติกาของโต๊ะเป็นหลัก</p>
+ </section>
+
+ <section class="card">
+  <h2>3. เลขลูกเต๋า 3 ลูก</h2>
+  <div class="dice"><div class="die">?</div><div class="die">?</div><div class="die">?</div></div>
+  <p class="muted" style="text-align:center">ยังไม่สามารถระบุแต้มจากเสียงเขย่าได้อย่างน่าเชื่อถือ ระบบจึงไม่สุ่มเลขมาแสดงเป็นคำทำนาย</p>
+  <div class="notice">หากต้องการทดสอบอย่างเป็นระบบ ให้บันทึกเสียงและกรอกแต้มจริงหลังเปิดถ้วย เพื่อเก็บข้อมูลสำหรับตรวจสอบว่ารูปแบบเสียงสัมพันธ์กับผลหรือไม่</div>
+ </section>
+
+ <section class="card">
+  <h2>4. บันทึกรอบและผลจริง</h2>
+  <p class="muted">กดบันทึกรอบหลังการเขย่า จากนั้นกรอกแต้มจริงทั้ง 3 ลูกเมื่อเปิดถ้วยแล้ว ข้อมูลจะเก็บไว้ในเบราว์เซอร์เครื่องนี้</p>
+  <div class="row">
+   <div><label for="d1">ลูกที่ 1</label><input id="d1" type="number" min="1" max="6" placeholder="1–6"></div>
+   <div><label for="d2">ลูกที่ 2</label><input id="d2" type="number" min="1" max="6" placeholder="1–6"></div>
+   <div><label for="d3">ลูกที่ 3</label><input id="d3" type="number" min="1" max="6" placeholder="1–6"></div>
+  </div>
+  <div class="row" style="margin-top:12px">
+   <button id="save">บันทึกรอบ + ผลจริง</button>
+   <button id="export" class="secondary">ส่งออก CSV</button>
+  </div>
+  <div class="row" style="margin-top:9px">
+   <button id="clear" class="danger">ล้างประวัติ</button>
+  </div>
+  <p class="muted" id="saveMsg"></p>
+  <h2 style="margin-top:18px">ประวัติย้อนหลัง <span id="count" class="tag">0 รอบ</span></h2>
+  <div id="history" class="muted">ยังไม่มีข้อมูล</div>
+ </section>
+ <footer>HI-LO AI LIVE Prototype 1.0 · เสียงใช้เพื่อดูสัญญาณเท่านั้น ไม่รับประกันผลเกม</footer>
+</main>
+<script>
+(()=> {
+ const $=id=>document.getElementById(id);
+ let ctx=null, analyser=null, stream=null, raf=null, last={rms:0,db:null,dominant:null,peak:null}, startedAt=null;
+ const canvas=$('wave'), c=canvas.getContext('2d');
+ const KEY='hilo_live_history_v1';
+ let history=JSON.parse(localStorage.getItem(KEY)||'[]');
+ function draw(data){
+  c.fillStyle='#0b1423';c.fillRect(0,0,canvas.width,canvas.height);
+  c.strokeStyle='#223650';c.lineWidth=1;
+  for(let y=30;y<180;y+=30){c.beginPath();c.moveTo(0,y);c.lineTo(640,y);c.stroke()}
+  c.strokeStyle='#35d39a';c.lineWidth=2;c.beginPath();
+  for(let i=0;i<data.length;i++){let x=i*canvas.width/data.length,y=90+(data[i]-128)*.62;i?c.lineTo(x,y):c.moveTo(x,y)}
+  c.stroke();
+ }
+ function loop(){
+  if(!analyser)return;
+  const td=new Uint8Array(analyser.fftSize), fd=new Uint8Array(analyser.frequencyBinCount);
+  analyser.getByteTimeDomainData(td);analyser.getByteFrequencyData(fd);
+  let sum=0;for(const v of td){let z=(v-128)/128;sum+=z*z}
+  const rms=Math.sqrt(sum/td.length), db=rms>0?20*Math.log10(rms):-100;
+  let max=0,idx=0;for(let i=1;i<fd.length;i++){if(fd[i]>max){max=fd[i];idx=i}}
+  let peak=idx*ctx.sampleRate/analyser.fftSize;
+  let weighted=0,weight=0;for(let i=1;i<fd.length;i++){let f=i*ctx.sampleRate/analyser.fftSize,w=fd[i];if(f>40&&f<5000){weighted+=f*w;weight+=w}}
+  let dominant=weight?weighted/weight:0;
+  last={rms,db,dominant,peak};
+  $('db').textContent=db.toFixed(1);$('freq').textContent=dominant?Math.round(dominant):'—';$('peak').textContent=peak?Math.round(peak):'—';
+  $('level').style.width=Math.min(100,rms*300)+'%';draw(td);
+  raf=requestAnimationFrame(loop);
+ }
+ async function start(){
+  try{
+   if(!navigator.mediaDevices?.getUserMedia)throw new Error('เบราว์เซอร์นี้ไม่รองรับไมโครโฟน หรือหน้าเว็บไม่ได้เปิดผ่าน HTTPS');
+   stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:false});
+   ctx=new (window.AudioContext||window.webkitAudioContext)();
+   await ctx.resume();analyser=ctx.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=.72;
+   ctx.createMediaStreamSource(stream).connect(analyser);
+   $('status').textContent='กำลังฟังเสียง';$('status').style.color='#35d39a';
+   $('start').disabled=true;$('stop').disabled=false;$('micmsg').textContent='รับเสียงแล้ว · ควรลดเสียงรบกวนและวางมือถือในตำแหน่งเดิมทุกครั้ง';
+   startedAt=Date.now();loop();
+  }catch(e){$('micmsg').textContent='เปิดไมค์ไม่สำเร็จ: '+e.message+' · ตรวจสอบสิทธิ์ไมโครโฟนและ HTTPS';}
+ }
+ function stop(){
+  if(raf)cancelAnimationFrame(raf);raf=null;
+  if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;
+  if(ctx){ctx.close();ctx=null}analyser=null;
+  $('status').textContent='หยุดไมค์';$('status').style.color='#9fb0c7';
+  $('start').disabled=false;$('stop').disabled=true;
+ }
+ function render(){
+  $('count').textContent=history.length+' รอบ';
+  $('history').innerHTML=history.length?history.slice().reverse().map((r,i)=>`<div class="history-item"><b>รอบ ${history.length-i}</b> · ${new Date(r.time).toLocaleString('th-TH')}<br>ผลจริง: ${r.dice.join(' - ')} · รวม ${r.sum} · ${r.outcome}<br><span class="tag">ระดับเสียง ${r.db===null?'—':r.db+' dBFS'} · ความถี่เด่น ${r.freq===null?'—':r.freq+' Hz'}</span></div>`).join(''):'ยังไม่มีข้อมูล';
+ }
+ $('start').addEventListener('click',start);$('stop').addEventListener('click',stop);
+ $('save').addEventListener('click',()=>{
+  const dice=[1,2,3].map(n=>Number($('d'+n).value));
+  if(dice.some(v=>!Number.isInteger(v)||v<1||v>6)){$('saveMsg').textContent='กรุณากรอกแต้มทั้ง 3 ลูกเป็นเลข 1–6';return}
+  const sum=dice.reduce((a,b)=>a+b,0);
+  const outcome=(dice.every(v=>v===dice[0]))?'ตอง':sum>=11?'สูง':sum<=10?'ต่ำ':'ไม่ระบุ';
+  history.push({time:new Date().toISOString(),dice,sum,outcome,db:last.db===null?null:Number(last.db.toFixed(1)),freq:last.dominant?Math.round(last.dominant):null});
+  localStorage.setItem(KEY,JSON.stringify(history));render();$('saveMsg').textContent='บันทึกผลจริงแล้ว · '+outcome+' · รวม '+sum;
+  ['d1','d2','d3'].forEach(id=>$(id).value='');
+ });
+ $('clear').addEventListener('click',()=>{if(confirm('ต้องการล้างประวัติทั้งหมดในเครื่องนี้หรือไม่?')){history=[];localStorage.removeItem(KEY);render();$('saveMsg').textContent='ล้างประวัติแล้ว'}});
+ $('export').addEventListener('click',()=>{
+  if(!history.length){$('saveMsg').textContent='ยังไม่มีข้อมูลให้ส่งออก';return}
+  const rows=[['time','dice1','dice2','dice3','sum','outcome','dbfs','dominant_hz'],...history.map(r=>[r.time,...r.dice,r.sum,r.outcome,r.db??'',r.freq??''])];
+  const csv='\ufeff'+rows.map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='hilo-history.csv';a.click();URL.revokeObjectURL(a.href);
+ });
+ render();draw(new Uint8Array(128).fill(128));
+ window.addEventListener('pagehide',stop);
+})();
+</script>
+</body>
+</html>
